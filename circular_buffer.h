@@ -37,12 +37,6 @@ struct has_less : std::false_type {};
 template<typename T>
 struct has_less<T, decltype(std::declval<T&>() < std::declval<T&>(), void())> : std::true_type {};
 
-template<typename T, typename = void>
-struct has_abs : std::false_type {};
-
-template<typename T>
-struct has_abs<T, decltype(std::abs(std::declval<T&>()), void())> : std::true_type {};
-
 // Комплексная проверка: тип должен быть копируемым и иметь нужные операторы
 template<typename T>
 struct is_buffer_compatible : std::integral_constant<bool,
@@ -270,7 +264,7 @@ public:
         T av() const noexcept     { return size() > 0 ? mSum / size() : T{}; }
         T min() const noexcept    { return size() > 0 ? *(std::min_element(begin(), end())) : T{}; }
         T max() const noexcept    { return size() > 0 ? *(std::max_element(begin(), end())) : T{}; }
-        T spread() const noexcept { return size() > 0 ? std::abs(max() - min()) : T{}; }
+        T spread() const noexcept { return size() > 0 ? (max() - min()) : T{}; }
 
         /**
          * Удаляет все вхождения указанного значения из буфера.
