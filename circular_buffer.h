@@ -280,6 +280,44 @@ public:
                 if (size() == 0) return T{};
                 return std::abs(max() - min());
         }
+
+        /**
+         * Удаляет все вхождения указанного значения из буфера.
+         * При удалении элементы сдвигаются, сохраняя порядок остальных элементов.
+         * Обновляются mHead, mTail, mFull и mSum.
+         * Оптимизация: если удалений не было, буфер не перезаписывается.
+         */
+        void remove(const T& value) noexcept
+        {
+                if (empty())
+                        return;
+
+                // Подсчитываем количество удаляемых элементов через std::count
+                size_t remove_count = std::count(begin(), end(), value);
+
+                // Если ничего не нужно удалять, выходим сразу без модификации буфера
+                if (remove_count == 0)
+                        return;
+
+                // Обновляем сумму
+                mSum -= value * static_cast<T>(remove_count);
+
+                // Собираем все элементы, кроме тех, что нужно удалить
+                std::array<T, N> temp{};
+                size_t new_size = 0;
+
+                for (auto it = begin(); it != end(); ++it) {
+                        if (*it != value) {
+                                temp[new_size++] = *it;
+                        }
+                }
+
+                // Перезаписываем буфер
+                mBuff = temp;
+                mTail = 0;
+                mHead = new_size;
+                mFull = false;
+        }
 };
 
 #endif /* SEQUENCE_H_ */
