@@ -54,7 +54,7 @@ struct is_buffer_compatible : std::integral_constant<bool,
     has_abs<T>::value
 > {};
 
-template<typename T, size_t N, typename std::enable_if<is_buffer_compatible<T>::value, bool>::type = true>
+template<typename T, size_t N, typename std::enable_if_t<is_buffer_compatible<T>::value, bool> = true>
 class circular_buffer
 {
 public:
@@ -124,51 +124,51 @@ public:
     using const_iterator = iterator;
 
 private:
-    using storage_t = std::array<T, N>;
-    storage_t mBuff{};
-    size_t mHead{}; // указатель на следующий свободный слот для записи
-    size_t mTail{}; // указатель на самый старый элемент
-    bool mFull{};   // флаг заполненности буфера
+        using storage_t = std::array<T, N>;
+        storage_t mBuff{};
+        size_t mHead{}; // указатель на следующий свободный слот для записи
+        size_t mTail{}; // указатель на самый старый элемент
+        bool mFull{};   // флаг заполненности буфера
 
-    T mSum{};
+        T mSum{};
 
 public:
-    /**
-     * Возвращает итератор на первый элемент буфера.
-     *
-     * Логика получения begin():
-     * - mTail указывает на самый старый элемент в буфере (первый для обхода)
-     * - Начальный индекс итератора = mTail
-     * - Счётчик пройденных элементов = 0 (начало обзора)
-     *
-     * Пример: если буфер содержит [5, 1, 3] (где 5 - самый старый),
-     * то begin() вернёт итератор, указывающий на элемент 5.
-     */
-    iterator begin() noexcept       { return iterator(this, mTail, 0); }
+        /**
+         * Возвращает итератор на первый элемент буфера.
+         *
+         * Логика получения begin():
+         * - mTail указывает на самый старый элемент в буфере (первый для обхода)
+         * - Начальный индекс итератора = mTail
+         * - Счётчик пройденных элементов = 0 (начало обзора)
+         *
+         * Пример: если буфер содержит [5, 1, 3] (где 5 - самый старый),
+         * то begin() вернёт итератор, указывающий на элемент 5.
+         */
+        iterator begin() noexcept       { return iterator(this, mTail, 0); }
 
-    /**
-     * Возвращает итератор, указывающий на позицию ПОСЛЕ последнего элемента.
-     *
-     * Логика получения end():
-     * - size() возвращает текущее количество элементов в буфере
-     * - Конечный индекс = (mTail + size()) % N
-     *   Это вычисляет позицию сразу за последним элементом с учётом цикличности
-     * - Счётчик пройденных элементов = size() (все элементы пройдены)
-     *
-     * Пример: если буфер размером 5 содержит [5, 1, 3] (size=3),
-     * и mTail=2, то end() будет указывать на индекс (2+3)%5=0,
-     * а счётчик будет равен 3 (количество элементов).
-     *
-     * Важно: сравнение итераторов происходит по счётчику mCount,
-     * поэтому итератор достигнет end(), когда пройдёт ровно size() элементов.
-     */
-    iterator end() noexcept         { return iterator(this, (mTail + size()) % N, size()); }
+        /**
+         * Возвращает итератор, указывающий на позицию ПОСЛЕ последнего элемента.
+         *
+         * Логика получения end():
+         * - size() возвращает текущее количество элементов в буфере
+         * - Конечный индекс = (mTail + size()) % N
+         *   Это вычисляет позицию сразу за последним элементом с учётом цикличности
+         * - Счётчик пройденных элементов = size() (все элементы пройдены)
+         *
+         * Пример: если буфер размером 5 содержит [5, 1, 3] (size=3),
+         * и mTail=2, то end() будет указывать на индекс (2+3)%5=0,
+         * а счётчик будет равен 3 (количество элементов).
+         *
+         * Важно: сравнение итераторов происходит по счётчику mCount,
+         * поэтому итератор достигнет end(), когда пройдёт ровно size() элементов.
+         */
+        iterator end() noexcept         { return iterator(this, (mTail + size()) % N, size()); }
 
-    const_iterator begin() const noexcept { return const_iterator(this, mTail, 0); }
-    const_iterator end()   const noexcept { return const_iterator(this, (mTail + size()) % N, size()); }
+        const_iterator begin() const noexcept { return const_iterator(this, mTail, 0); }
+        const_iterator end()   const noexcept { return const_iterator(this, (mTail + size()) % N, size()); }
 
-    const_iterator cbegin() const noexcept { return begin(); }
-    const_iterator cend()   const noexcept { return end(); }
+        const_iterator cbegin() const noexcept { return begin(); }
+        const_iterator cend()   const noexcept { return end(); }
 
 public:
         void reset() noexcept
@@ -221,15 +221,15 @@ public:
 
         T pop() noexcept
         {
-        if (empty())
-                    return T{};
+                if (empty())
+                                return T{};
 
-        T val = mBuff[mTail];
-                mSum -= val;
-        mTail = (mTail + 1) % N;
-        mFull = false;  // после извлечения буфер точно не полон
-        return val;
-    }
+                T val = mBuff[mTail];
+                        mSum -= val;
+                mTail = (mTail + 1) % N;
+                mFull = false;  // после извлечения буфер точно не полон
+                return val;
+        }
 
         int direction() const noexcept
         {
@@ -266,19 +266,50 @@ public:
                 return empty() ? T{} : mBuff[(mHead > 0 ? mHead : N) - 1];
         }
 
-        T sum() const noexcept { return mSum; }
-        T av() const noexcept { return size() > 0 ? mSum / size() : T{}; }
-        T min() const noexcept {
-                if (size() == 0) return T{};
-                return *(std::min_element(begin(), end()));
-        }
-        T max() const noexcept {
-                if (size() == 0) return T{};
-                return *(std::max_element(begin(), end()));
-        }
-        T spread() const noexcept {
-                if (size() == 0) return T{};
-                return std::abs(max() - min());
+        T sum() const noexcept    { return mSum; }
+        T av() const noexcept     { return size() > 0 ? mSum / size() : T{}; }
+        T min() const noexcept    { return size() > 0 ? *(std::min_element(begin(), end())) : T{}; }
+        T max() const noexcept    { return size() > 0 ? *(std::max_element(begin(), end())) : T{}; }
+        T spread() const noexcept { return size() > 0 ? std::abs(max() - min()) : T{}; }
+
+        /**
+         * Удаляет все вхождения указанного значения из буфера.
+         * При удалении элементы сдвигаются, сохраняя порядок остальных элементов.
+         * Обновляются mHead, mTail, mFull и mSum.
+         * Оптимизация: если удалений не было, буфер не перезаписывается.
+         */
+        size_t remove(const T& value) noexcept
+        {
+                if (empty())
+                        return 0;
+
+                // Подсчитываем количество удаляемых элементов через std::count
+                size_t remove_count = std::count(begin(), end(), value);
+
+                // Если ничего не нужно удалять, выходим сразу без модификации буфера
+                if (remove_count > 0)
+                {
+                        // Обновляем сумму
+                        mSum -= value * static_cast<T>(remove_count);
+
+                        // Собираем все элементы, кроме тех, что нужно удалить
+                        std::array<T, N> temp{};
+                        size_t new_size = 0;
+
+                        for (auto it = begin(); it != end(); ++it) {
+                                if (*it != value) {
+                                        temp[new_size++] = *it;
+                                }
+                        }
+
+                        // Перезаписываем буфер
+                        mBuff = temp;
+                        mTail = 0;
+                        mHead = new_size;
+                        mFull = false;
+                }
+
+                return remove_count;
         }
 };
 

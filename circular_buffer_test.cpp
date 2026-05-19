@@ -371,3 +371,117 @@ TEST_CASE("Circular Buffer Operator Equal", "[equality]") {
     buf4.push(1);
     REQUIRE(buf1.size() != buf4.size());
 }
+
+TEST_CASE("Circular Buffer Remove", "[remove]") {
+    circular_buffer<int, 5> buf;
+
+    SECTION("Remove from empty buffer") {
+        buf.remove(42);
+        REQUIRE(buf.empty());
+        REQUIRE(buf.size() == 0);
+    }
+
+    SECTION("Remove single element") {
+        buf.push(10);
+        buf.push(20);
+        buf.push(30);
+
+        buf.remove(20);
+        REQUIRE(buf.size() == 2);
+        REQUIRE(buf.front() == 10);
+        REQUIRE(buf.back() == 30);
+
+        // Verify iteration
+        auto it = buf.begin();
+        REQUIRE(*it == 10);
+        ++it;
+        REQUIRE(*it == 30);
+        ++it;
+        REQUIRE(it == buf.end());
+    }
+
+    SECTION("Remove all occurrences of value") {
+        buf.push(5);
+        buf.push(10);
+        buf.push(5);
+        buf.push(15);
+        buf.push(5);
+
+        buf.remove(5);
+        REQUIRE(buf.size() == 2);
+        REQUIRE(buf.front() == 10);
+        REQUIRE(buf.back() == 15);
+
+        int sum = std::accumulate(buf.begin(), buf.end(), 0);
+        REQUIRE(sum == 25); // 10 + 15
+    }
+
+    SECTION("Remove non-existent value") {
+        buf.push(1);
+        buf.push(2);
+        buf.push(3);
+
+        buf.remove(99);
+        REQUIRE(buf.size() == 3);
+        REQUIRE(buf.front() == 1);
+        REQUIRE(buf.back() == 3);
+    }
+
+    SECTION("Remove first element") {
+        buf.push(100);
+        buf.push(200);
+        buf.push(300);
+
+        buf.remove(100);
+        REQUIRE(buf.size() == 2);
+        REQUIRE(buf.front() == 200);
+        REQUIRE(buf.back() == 300);
+    }
+
+    SECTION("Remove last element") {
+        buf.push(100);
+        buf.push(200);
+        buf.push(300);
+
+        buf.remove(300);
+        REQUIRE(buf.size() == 2);
+        REQUIRE(buf.front() == 100);
+        REQUIRE(buf.back() == 200);
+    }
+
+    SECTION("Remove with overwrite (circular behavior)") {
+        circular_buffer<int, 3> small_buf;
+        small_buf.push(1);
+        small_buf.push(2);
+        small_buf.push(3);
+        small_buf.push(4); // Overwrites 1, now contains [2, 3, 4]
+
+        small_buf.remove(3);
+        REQUIRE(small_buf.size() == 2);
+        REQUIRE(small_buf.front() == 2);
+        REQUIRE(small_buf.back() == 4);
+    }
+
+    SECTION("Remove all elements") {
+        buf.push(7);
+        buf.push(7);
+        buf.push(7);
+
+        buf.remove(7);
+        REQUIRE(buf.empty());
+        REQUIRE(buf.size() == 0);
+    }
+
+    SECTION("Sum is updated after remove") {
+        buf.push(10);
+        buf.push(20);
+        buf.push(30);
+        REQUIRE(buf.sum() == 60);
+
+        buf.remove(20);
+        REQUIRE(buf.sum() == 40);
+
+        buf.remove(10);
+        REQUIRE(buf.sum() == 30);
+    }
+}
