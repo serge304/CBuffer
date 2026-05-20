@@ -309,13 +309,13 @@ public:
          * @return Количество удалённых элементов.
          */
         template<typename Predicate>
-        size_t remove_if(Predicate pred) noexcept
+        size_t remove_if(Predicate&& pred) noexcept
         {
                 if (empty())
                         return 0;
 
                 // Используем std::remove_if для перемещения не удаляемых элементов в начало диапазона
-                auto new_end = std::remove_if(begin(), end(), pred);
+                auto new_end = std::remove_if(begin(), end(), std::forward<Predicate>(pred));
 
                 // Вычисляем фактическое количество удаленных элементов
                 size_t actual_removed = static_cast<size_t>(std::distance(new_end, end()));
