@@ -37,12 +37,6 @@ struct has_less : std::false_type {};
 template<typename T>
 struct has_less<T, decltype(std::declval<T&>() < std::declval<T&>(), void())> : std::true_type {};
 
-template<typename T, typename = void>
-struct has_abs : std::false_type {};
-
-template<typename T>
-struct has_abs<T, decltype(std::abs(std::declval<T&>()), void())> : std::true_type {};
-
 // Комплексная проверка: тип должен быть копируемым и иметь нужные операторы
 template<typename T>
 struct is_buffer_compatible : std::integral_constant<bool,
@@ -270,7 +264,7 @@ public:
         T av() const noexcept     { return size() > 0 ? mSum / size() : T{}; }
         T min() const noexcept    { return size() > 0 ? *(std::min_element(begin(), end())) : T{}; }
         T max() const noexcept    { return size() > 0 ? *(std::max_element(begin(), end())) : T{}; }
-        T spread() const noexcept { return size() > 0 ? std::abs(max() - min()) : T{}; }
+        T spread() const noexcept { return size() > 0 ? (max() - min()) : T{}; }
 
         /**
          * Удаляет все вхождения указанного значения из буфера.
@@ -283,33 +277,25 @@ public:
                 if (empty())
                         return 0;
 
-                // Подсчитываем количество удаляемых элементов через std::count
-                size_t remove_count = std::count(begin(), end(), value);
+                // Используем std::remove для перемещения не удаляемых элементов в начало диапазона
+                auto new_end = std::remove(begin(), end(), value);
 
-                // Если ничего не нужно удалять, выходим сразу без модификации буфера
-                if (remove_count > 0)
+                // Вычисляем количество удаленных элементов
+                size_t removed_count = static_cast<size_t>(std::distance(new_end, end()));
+
+                // Если что-то было удалено, обновляем состояние буфера
+                if (removed_count > 0)
                 {
                         // Обновляем сумму
-                        mSum -= value * static_cast<T>(remove_count);
+                        mSum -= value * static_cast<T>(removed_count);
 
-                        // Собираем все элементы, кроме тех, что нужно удалить
-                        std::array<T, N> temp{};
-                        size_t new_size = 0;
-
-                        for (auto it = begin(); it != end(); ++it) {
-                                if (*it != value) {
-                                        temp[new_size++] = *it;
-                                }
-                        }
-
-                        // Перезаписываем буфер
-                        mBuff = temp;
-                        mTail = 0;
-                        mHead = new_size;
+                        // Пересчитываем размер и обновляем указатели
+                        size_t new_size = size() - removed_count;
+                        mHead = (mTail + new_size) % N;
                         mFull = false;
                 }
 
-                return remove_count;
+                return removed_count;
         }
 };
 
