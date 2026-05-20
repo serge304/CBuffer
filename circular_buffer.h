@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <iterator>
 #include <cmath>
+#include <numeric>
 
 // Хелперы для проверки наличия операторов (SFINAE для C++14)
 template<typename T, typename = void>
@@ -296,6 +297,45 @@ public:
                 }
 
                 return removed_count;
+        }
+
+        /**
+         * Удаляет элементы из буфера, для которых предикат возвращает true.
+         * При удалении элементы сдвигаются, сохраняя порядок остальных элементов.
+         * Обновляются mHead, mTail, mFull и mSum.
+         * 
+         * @param pred Предикат - функция или лямбда, принимающая const T& и возвращающая bool.
+         *             Возвращает true, если элемент должен быть удалён.
+         * @return Количество удалённых элементов.
+         */
+        template<typename Predicate>
+        size_t remove_if(Predicate&& pred) noexcept
+        {
+                if (empty())
+                        return 0;
+
+                // Используем std::remove_if для перемещения не удаляемых элементов в начало диапазона
+                auto new_end = std::remove_if(begin(), end(), std::forward<Predicate>(pred));
+
+                // Вычисляем фактическое количество удаленных элементов
+                size_t actual_removed = static_cast<size_t>(std::distance(new_end, end()));
+
+                // Если что-то было удалено, обновляем состояние буфера
+                if (actual_removed > 0)
+                {
+                        // Суммируем удаляемые элементы (от new_end до end()) с помощью std::accumulate
+                        T removed_sum = std::accumulate(new_end, end(), T{});
+
+                        // Обновляем сумму
+                        mSum -= removed_sum;
+
+                        // Пересчитываем размер и обновляем указатели
+                        size_t new_size = size() - actual_removed;
+                        mHead = (mTail + new_size) % N;
+                        mFull = false;
+                }
+
+                return actual_removed;
         }
 };
 
